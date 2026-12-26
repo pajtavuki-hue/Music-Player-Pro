@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="hr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#09090d">
+<title>Music Player Pro — Preview</title>
+<style>
+:root{
+  --accent:#ff1744; --accent2:#ff477e; --bg:#07080c; --panel:#101016;
+  --panel2:#17171f; --text:#f7f7fb; --muted:#a6a6b3; --line:rgba(255,255,255,.13);
+  --shadow:rgba(255,23,68,.22);
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:Inter,Roboto,Arial,sans-serif;transition:background .25s,color .25s}
+/* Two true phone-style display modes: OLED black and pure white */
+body.dark{--bg:#000000;--panel:#050505;--panel2:#151515;--text:#ffffff;--muted:#a9abb5;--line:rgba(255,255,255,.13)}
+body.light{--bg:#ffffff;--panel:#ffffff;--panel2:#f2f3f7;--text:#111218;--muted:#666b78;--line:rgba(15,18,28,.13);--shadow:rgba(15,18,28,.10)}
+.app{max-width:520px;min-height:100vh;margin:auto;padding:16px 16px 94px;background:var(--bg);position:relative}
+.player-card{border:1px solid color-mix(in srgb,var(--accent) 78%,var(--line));border-radius:29px;padding:24px 22px 26px;background:linear-gradient(145deg,color-mix(in srgb,var(--accent) 8%,var(--panel)),var(--panel) 48%,var(--bg));box-shadow:0 0 22px color-mix(in srgb,var(--accent) 22%,transparent),0 10px 28px rgba(0,0,0,.32);margin-top:12px;position:relative;overflow:hidden}
+.topline{display:flex;justify-content:space-between;align-items:center;color:var(--muted);font-size:15px;font-weight:800;letter-spacing:1.5px}
+.more{font-size:24px;letter-spacing:2px;color:var(--muted)}
+.cover{width:min(72vw,300px);aspect-ratio:1;margin:25px auto 28px;border-radius:28px;display:grid;place-items:center;position:relative;overflow:hidden;background:radial-gradient(circle at 50% 45%,color-mix(in srgb,var(--accent2) 78%,#220018),color-mix(in srgb,var(--accent) 58%,#17000b) 48%,var(--bg) 100%);box-shadow:0 20px 55px var(--shadow),0 0 28px color-mix(in srgb,var(--accent) 32%,transparent),inset 0 0 30px color-mix(in srgb,var(--accent) 12%,transparent);border:1px solid color-mix(in srgb,var(--accent) 85%,transparent)}
+.cover:before{content:"";position:absolute;inset:-25%;background:conic-gradient(from 0deg,transparent 0 65%,color-mix(in srgb,var(--accent2) 25%,transparent),transparent 82%);animation:none}
+@keyframes coverGlow{to{transform:rotate(360deg)}}
+@keyframes playGlow{0%,100%{filter:brightness(1);box-shadow:0 0 0 6px color-mix(in srgb,var(--accent) 13%,transparent),0 0 24px color-mix(in srgb,var(--accent) 58%,transparent),0 10px 32px var(--shadow)}50%{filter:brightness(1.22);box-shadow:0 0 0 9px color-mix(in srgb,var(--accent) 17%,transparent),0 0 38px color-mix(in srgb,var(--accent) 78%,transparent),0 12px 38px var(--shadow)}}
+.disc{width:72%;aspect-ratio:1;border:2px solid color-mix(in srgb,var(--accent2) 75%,transparent);border-radius:50%;display:grid;place-items:center;position:relative;box-shadow:none;animation:none}
+@keyframes discPulse{50%{transform:scale(1.035);box-shadow:none}}
+.disc:before{animation:none}
+@keyframes ringSpin{to{transform:rotate(360deg)}}
+.disc:before{content:"";position:absolute;inset:15%;border:2px solid color-mix(in srgb,var(--accent) 45%,transparent);border-radius:50%}
+.disc:after{content:"";width:38%;aspect-ratio:1;border-radius:50%;background:var(--bg);border:12px solid var(--accent);box-shadow:none}
+.songrow{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.songtitle{font-size:clamp(25px,6vw,32px);font-weight:800;letter-spacing:-.7px;margin:0 0 7px}
+.artist{font-size:20px;color:var(--muted);margin:0}
+.heart{font-size:36px;color:var(--accent2);background:none;border:0;cursor:pointer;transition:transform .2s}.heart:active{transform:scale(1.3)}
+.visualizer{height:34px;display:flex;justify-content:center;align-items:center;gap:5px;margin:22px 0 20px}
+.visualizer i{width:6px;border-radius:2px;background:var(--accent);height:12px;box-shadow:none;animation:pulse .62s ease-in-out infinite alternate}
+.visualizer i:nth-child(3n){height:25px;animation-delay:.2s}.visualizer i:nth-child(4n){height:17px;animation-delay:.4s}
+@keyframes pulse{to{transform:scaleY(.45);opacity:.65}}
+.paused .visualizer i{animation-play-state:paused}
+.progress{width:100%;height:8px;border-radius:20px;background:var(--panel2);overflow:hidden;cursor:pointer}
+.progress-fill{height:100%;width:35%;border-radius:20px;background:linear-gradient(90deg,var(--accent),var(--accent2));box-shadow:0 0 13px color-mix(in srgb,var(--accent) 60%,transparent)}
+.times{display:flex;justify-content:space-between;color:var(--muted);font-size:15px;margin-top:10px}
+.controls{display:grid;grid-template-columns:1fr 1fr 1.35fr 1fr 1fr;align-items:center;justify-items:center;gap:4px;margin:30px 0 0;width:100%;min-height:82px}
+.ctrl{width:100%;height:54px;display:grid;place-items:center;border:0;border-radius:14px;background:transparent;color:var(--text);font-size:25px;cursor:pointer;padding:0}
+.ctrl svg{width:27px;height:27px;display:block;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.play{width:78px;height:78px;display:grid;place-items:center;border:0;border-radius:50%;background:var(--accent);color:#fff;font-size:30px;box-shadow:0 5px 16px color-mix(in srgb,var(--accent) 25%,transparent);cursor:pointer;transition:transform .18s,filter .18s;animation:none}.play:active{transform:scale(.94);filter:brightness(1.15)}
+.play svg{width:30px;height:30px;fill:none;stroke:#fff;stroke-width:3.2;stroke-linecap:round}
+body.light .player-card{background:linear-gradient(145deg,#fff,#fff 58%,color-mix(in srgb,var(--accent) 4%,#fff));border-color:color-mix(in srgb,var(--accent) 38%,#e6e6eb);box-shadow:0 12px 35px rgba(20,20,30,.07)}
+body.dark .player-card{background:linear-gradient(145deg,#080808,#000 72%);border-color:color-mix(in srgb,var(--accent) 68%,#202020);box-shadow:0 10px 28px rgba(0,0,0,.35)}
+body.light .cover{background:radial-gradient(circle at 50% 45%,color-mix(in srgb,var(--accent2) 38%,#fff),color-mix(in srgb,var(--accent) 22%,#fff) 50%,#f4f4f7 100%)}
+body.light .nav{background:rgba(255,255,255,.96)}
+body.light .progress{background:#e8e9ed}
+body.light .setting-card,body.light .track,body.light .empty{background:#fff}
+@media(max-width:370px){.player-card{padding:20px 15px 22px}.controls{gap:0}.ctrl{font-size:22px}.play{width:70px;height:70px}}
+.caption{text-align:center;color:var(--muted);font-size:13px;font-weight:700;letter-spacing:.5px;margin:20px 0 0}
+.nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:min(100%,520px);display:flex;justify-content:space-around;gap:2px;padding:12px 4px calc(12px + env(safe-area-inset-bottom));background:color-mix(in srgb,var(--bg) 94%,transparent);backdrop-filter:blur(16px);border-top:1px solid var(--line);z-index:5}
+.nav button{flex:1;min-width:0;border:0;background:none;color:var(--muted);font-size:12px;display:flex;flex-direction:column;align-items:center;gap:5px;cursor:pointer;padding:4px 0}
+.nav .ico{font-size:24px;line-height:1.1}.nav button.active{color:var(--accent);font-weight:700}
+.screen{display:none}.screen.active{display:block}
+.page-title{font-size:27px;margin:18px 0 18px}
+.setting-card,.track,.empty{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:17px;margin:12px 0}
+.setting-label{font-weight:750;margin-bottom:12px}
+.sub{color:var(--muted);font-size:13px;margin-top:5px}
+select,.upload{width:100%;padding:13px 14px;border:1px solid var(--line);border-radius:12px;background:var(--panel2);color:var(--text);font-size:15px}
+.mode-row{display:flex;gap:10px}.mode-btn{min-height:54px}.mode-btn{flex:1;padding:13px;border:1px solid var(--line);border-radius:13px;background:var(--panel2);color:var(--text);font-weight:700;cursor:pointer}.mode-btn.selected{border:2px solid var(--accent);color:var(--accent)}
+.swatches{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin-top:15px}
+.swatch{height:42px;border-radius:13px;border:3px solid transparent;cursor:pointer;position:relative}
+.swatch.selected{outline:2px solid var(--text);outline-offset:3px}
+.track{display:flex;align-items:center;gap:13px;cursor:pointer}
+.track-art{width:48px;height:48px;border-radius:12px;background:linear-gradient(135deg,var(--accent),#26000c);flex-shrink:0}
+.track strong{display:block}.track small{color:var(--muted)}
+.track .play-small{margin-left:auto;color:var(--accent);font-size:22px}
+.primary{border:0;border-radius:13px;background:var(--accent);color:#fff;font-weight:800;padding:13px 17px;cursor:pointer}
+.hidden-input{display:none}
+.toast{position:fixed;bottom:90px;left:50%;transform:translateX(-50%);background:var(--text);color:var(--bg);padding:10px 16px;border-radius:20px;font-size:13px;opacity:0;pointer-events:none;transition:.2s;z-index:10}
+.toast.show{opacity:1}
+@media(min-width:600px){.app{padding-top:24px}.player-card{padding:27px 28px 30px}.cover{width:300px}}
+</style>
+</head>
+<body class="dark">
+<div class="app">
+  <section id="home" class="screen active">
+    <div class="player-card" id="playerCard">
+      <div class="topline"><span>♫ <span data-i18n="now">NOW PLAYING</span></span><span class="more">•••</span></div>
+      <div class="cover"><div class="disc"></div></div>
+      <div class="songrow">
+        <div><h1 class="songtitle" id="songTitle">Midnight Drive</h1><p class="artist" id="artist">Neon Avenue</p></div>
+        <button class="heart" id="heart" aria-label="Favorite">♥</button>
+      </div>
+      <div class="visualizer" id="visualizer"></div>
+      <div class="progress" id="progress"><div class="progress-fill" id="progressFill"></div></div>
+      <div class="times"><span id="elapsed">1:24</span><span id="duration">3:48</span></div>
+      <div class="controls">
+        <button class="ctrl" id="shuffle" title="Shuffle" aria-label="Shuffle">
+          <svg viewBox="0 0 24 24"><path d="M3 7h3c4 0 6 10 10 10h5"/><path d="m18 14 3 3-3 3"/><path d="M3 17h3c1.8 0 3.1-2 4.3-4"/><path d="M14 7h7"/><path d="m18 4 3 3-3 3"/></svg>
+        </button>
+        <button class="ctrl" id="prev" title="Previous" aria-label="Previous">
+          <svg viewBox="0 0 24 24"><path d="M5 5v14"/><path d="m19 5-10 7 10 7z" fill="currentColor" stroke="none"/></svg>
+        </button>
+        <button class="play" id="play" aria-label="Pause">
+          <svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg>
+        </button>
+        <button class="ctrl" id="next" title="Next" aria-label="Next">
+          <svg viewBox="0 0 24 24"><path d="M19 5v14"/><path d="m5 5 10 7-10 7z" fill="currentColor" stroke="none"/></svg>
+        </button>
+        <button class="ctrl" id="repeat" title="Repeat" aria-label="Repeat">
+          <svg viewBox="0 0 24 24"><path d="M17 2l4 4-4 4"/><path d="M3 11V9a3 3 0 0 1 3-3h15"/><path d="M7 22l-4-4 4-4"/><path d="M21 13v2a3 3 0 0 1-3 3H3"/></svg>
+        </button>
+      </div>
+    </div>
+    <div class="caption">MUSIC PLAYER PRO · PREVIEW</div>
+  </section>
+
+  <section id="music" class="screen">
+    <h2 class="page-title" data-i18n="music">Music</h2>
+    <div class="setting-card">
+      <div class="setting-label" data-i18n="yourmusic">Your music</div>
+      <p class="sub" data-i18n="addmusic">Add audio files from your phone to try the player.</p>
+      <button class="primary" id="chooseNativeAudio" style="margin-top:10px" data-i18n="choosefiles">Choose music files</button>
+      <input class="hidden-input" id="audioFiles" type="file" accept="audio/*" multiple>
+    </div>
+    <div id="trackList"></div>
+  </section>
+
+  <section id="radio" class="screen">
+    <h2 class="page-title" data-i18n="radio">Radio</h2>
+    <div class="setting-card">
+      <input id="radioSearch" class="upload" placeholder="Search radio stations..." />
+      <select id="radioCountry" style="margin-top:10px">
+        <option value="HR">Hrvatska</option><option value="BA">BiH</option><option value="RS">Srbija</option>
+        <option value="SI">Slovenija</option><option value="ME">Crna Gora</option><option value="MK">Sjeverna Makedonija</option>
+        <option value="AT">Austrija</option><option value="DE">Njemačka</option><option value="ALL">Sve države</option>
+      </select>
+      <button class="primary" id="loadRadio" style="margin-top:10px;width:100%">Učitaj radio-postaje</button>
+    </div>
+    <div id="radioList"><div class="empty sub">Odaberi državu i učitaj dostupne radio-postaje.</div></div>
+  </section>
+
+  <section id="favorites" class="screen">
+    <h2 class="page-title" data-i18n="favorites">Favorites</h2>
+    <div id="favoriteList" class="empty sub" data-i18n="nofavorites">Your favorite tracks will appear here.</div>
+  </section>
+
+  <section id="playlist" class="screen">
+    <h2 class="page-title" data-i18n="playlist">Playlist</h2>
+    <div class="empty"><strong data-i18n="playlistpreview">Your playlist</strong><p class="sub" data-i18n="playlisttext">Your saved listening queue will appear here.</p></div>
+  </section>
+
+  <section id="settings" class="screen">
+    <h2 class="page-title" data-i18n="settings">Settings</h2>
+    <div class="setting-card">
+      <div class="setting-label" data-i18n="language">Language</div>
+      <select id="language">
+        <option value="hr">Hrvatski</option><option value="de">Deutsch</option><option value="en">English</option>
+      </select>
+    </div>
+    <div class="setting-card">
+      <div class="setting-label" data-i18n="background">Background</div>
+      <div class="mode-row">
+        <button class="mode-btn selected" data-mode="dark" id="darkMode">● <span data-i18n="dark">Black screen</span></button>
+        <button class="mode-btn" data-mode="light" id="lightMode">☀ <span data-i18n="light">White background</span></button>
+      </div>
+    </div>
+    <div class="setting-card">
+      <div class="setting-label" data-i18n="accentcolor">Accent color</div>
+      <div class="sub" data-i18n="choosecolor">Choose one of 10 modern colors</div>
+      <div class="swatches" id="swatches"></div>
+    </div>
+    <div class="setting-card">
+      <div class="setting-label" data-i18n="about">About</div>
+      <div class="sub">Music Player Pro · Interactive HTML preview</div>
+    </div>
+  </section>
+</div>
+
+<nav class="nav">
+  <button class="active" data-page="home"><span class="ico">⌂</span><span data-i18n="home">Home</span></button>
+  <button data-page="music"><span class="ico">♫</span><span data-i18n="music">Music</span></button>
+  <button data-page="radio"><span class="ico">◉</span><span data-i18n="radio">Radio</span></button>
+  <button data-page="favorites"><span class="ico">♡</span><span data-i18n="favorites">Favorites</span></button>
+  <button data-page="playlist"><span class="ico">☷</span><span data-i18n="playlist">Playlist</span></button>
+  <button data-page="settings"><span class="ico">⚙</span><span data-i18n="settings">Settings</span></button>
+</nav>
+<div class="toast" id="toast"></div>
+<audio id="audio"></audio>
+<script>
+const colors=[
+ ['Neon Green','#00ff45','#8dff00'],
+ ['Laser Blue','#00c8ff','#4d7dff'],
+ ['Cyber Purple','#a100ff','#ed45ff'],
+ ['Electric Pink','#ff007f','#ff4fd8'],
+ ['Turbo Orange','#ff4b00','#ffb000'],
+ ['Acid Yellow','#d8ff00','#a0ff00'],
+ ['Neon Cyan','#00ffe1','#00aaff'],
+ ['Ruby Neon','#ff003c','#ff477e'],
+ ['Laser Red','#ff1717','#ff6b35'],
+ ['Arctic Ice','#55eaff','#b5ffff']
+];
+const translations={
+hr:{now:'SADA SVIRA',music:'Glazba',yourmusic:'Tvoja glazba',addmusic:'Dodaj audio datoteke s mobitela i isprobaj player.',choosefiles:'Odaberi glazbene datoteke',radio:'Radio',radiopreview:'Radio – pregled',radiotext:'Radio postaje mogu se dodati ovdje u punoj verziji aplikacije.',favorites:'Favoriti',nofavorites:'Ovdje će se prikazivati omiljene pjesme.',playlist:'Playlista',playlistpreview:'Tvoja playlista',playlisttext:'Ovdje će se prikazivati spremljeni redoslijed slušanja.',settings:'Postavke',home:'Početna',language:'Jezik',appearance:'Izgled',background:'Pozadina',dark:'Crna pozadina',light:'Bijela pozadina',accentcolor:'Boja naglaska',choosecolor:'Odaberi jednu od 10 modernih boja',about:'O aplikaciji'},
+de:{now:'JETZT LÄUFT',music:'Musik',yourmusic:'Deine Musik',addmusic:'Füge Audiodateien von deinem Handy hinzu und teste den Player.',choosefiles:'Musikdateien auswählen',radio:'Radio',radiopreview:'Radio – Vorschau',radiotext:'Radiosender können in der vollständigen App-Version hier hinzugefügt werden.',favorites:'Favoriten',nofavorites:'Deine Lieblingssongs erscheinen hier.',playlist:'Playlist',playlistpreview:'Deine Playlist',playlisttext:'Deine gespeicherte Wiedergabeliste erscheint hier.',settings:'Einstellungen',home:'Start',language:'Sprache',appearance:'Hintergrund',background:'Hintergrundfarbe',dark:'Schwarzer Hintergrund',light:'Weißer Hintergrund',accentcolor:'Akzentfarbe',choosecolor:'Wähle eine von 10 modernen Farben',about:'Über die App'},
+en:{now:'NOW PLAYING',music:'Music',yourmusic:'Your music',addmusic:'Add audio files from your phone to try the player.',choosefiles:'Choose music files',radio:'Radio',radiopreview:'Radio preview',radiotext:'Radio stations can be added here in the full app version.',favorites:'Favorites',nofavorites:'Your favorite tracks will appear here.',playlist:'Playlist',playlistpreview:'Your playlist',playlisttext:'Your saved listening queue will appear here.',settings:'Settings',home:'Home',language:'Language',appearance:'Background',background:'Background color',dark:'Black background',light:'White background',accentcolor:'Accent color',choosecolor:'Choose one of 10 modern colors',about:'About'}
+};
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const audio=$('#audio');let tracks=[],current=-1,playing=false,favorite=false,elapsed=84,duration=228;
+const visual=$('#visualizer');for(let i=0;i<19;i++){let b=document.createElement('i');b.style.animationDelay=(i%6)*.045+'s';visual.appendChild(b)}
+function toast(t){$('#toast').textContent=t;$('#toast').classList.add('show');setTimeout(()=>$('#toast').classList.remove('show'),1800)}
+function setPage(page){$$('.screen').forEach(x=>x.classList.toggle('active',x.id===page));$$('.nav button').forEach(x=>x.classList.toggle('active',x.dataset.page===page))}
+$$('.nav button').forEach(b=>b.onclick=()=>setPage(b.dataset.page));
+function setColor(i){let c=colors[i];document.documentElement.style.setProperty('--accent',c[1]);document.documentElement.style.setProperty('--accent2',c[2]);$$('.swatch').forEach((s,n)=>s.classList.toggle('selected',n===i));}
+colors.forEach((c,i)=>{let b=document.createElement('button');b.className='swatch';b.title=c[0];b.style.background=`linear-gradient(135deg,${c[1]},${c[2]})`;b.style.boxShadow=`0 0 13px ${c[1]}88`;b.onclick=()=>setColor(i);$('#swatches').appendChild(b)});setColor(0);
+function setMode(mode){document.body.classList.toggle('light',mode==='light');document.body.classList.toggle('dark',mode==='dark');$('#darkMode').classList.toggle('selected',mode==='dark');$('#lightMode').classList.toggle('selected',mode==='light')}
+$$('.mode-btn').forEach(b=>b.onclick=()=>setMode(b.dataset.mode));
+$('#language').onchange=e=>{let t=translations[e.target.value];document.documentElement.lang=e.target.value;$$('[data-i18n]').forEach(el=>{let k=el.dataset.i18n;if(t[k])el.textContent=t[k]})};
+function renderTracks(){let list=$('#trackList');list.innerHTML='';tracks.forEach((t,i)=>{let d=document.createElement('div');d.className='track';d.innerHTML=`<div class="track-art"></div><div><strong></strong><small></small></div><span class="play-small">▶</span>`;d.querySelector('strong').textContent=t.name;d.querySelector('small').textContent=t.artist;d.onclick=()=>loadTrack(i,true);list.appendChild(d)})}
+function loadTrack(i,autoplay=false){if(i<0||i>=tracks.length)return;current=i;let t=tracks[i];audio.src=t.url;$('#songTitle').textContent=t.name;$('#artist').textContent=t.artist;$('#duration').textContent='--:--';if(autoplay)playAudio()}
+function playAudio(){if(current<0&&tracks.length)loadTrack(0);if(current>=0){audio.play().then(()=>{playing=true;$('#play').innerHTML='<svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg>';$('#playerCard').classList.remove('paused')}).catch(()=>toast('Could not play this file'))}else{playing=!playing;$('#play').textContent=playing?'Ⅱ':'▶';$('#playerCard').classList.toggle('paused',!playing);toast('Preview mode — add a music file to play audio')}}
+$('#play').onclick=()=>{if(current>=0){if(audio.paused)playAudio();else{audio.pause();playing=false;$('#play').innerHTML='<svg viewBox="0 0 24 24"><path d="m7 4 13 8-13 8z" fill="currentColor" stroke="none"/></svg>';$('#playerCard').classList.add('paused')}}else playAudio()};
+$('#next').onclick=()=>{if(tracks.length)loadTrack((current+1)%tracks.length,true);else toast('Add music files first')};
+$('#prev').onclick=()=>{if(tracks.length)loadTrack((current-1+tracks.length)%tracks.length,true);else toast('Add music files first')};
+$('#heart').onclick=()=>{favorite=!favorite;$('#heart').textContent=favorite?'♥':'♡';$('#favoriteList').textContent=favorite?$('#songTitle').textContent+' — '+$('#artist').textContent:translations[$('#language').value].nofavorites};
+$('#shuffle').onclick=()=>toast('Shuffle preview');$('#repeat').onclick=()=>toast('Repeat preview');
+$('#audioFiles').onchange=e=>{[...e.target.files].forEach(f=>tracks.push({name:f.name.replace(/\.[^.]+$/,''),artist:'Local audio',url:URL.createObjectURL(f)}));renderTracks();if(current<0&&tracks.length)loadTrack(0);toast(`${e.target.files.length} file(s) added`)};
+audio.ontimeupdate=()=>{if(audio.duration){$('#elapsed').textContent=fmt(audio.currentTime);$('#duration').textContent=fmt(audio.duration);$('#progressFill').style.width=(audio.currentTime/audio.duration*100)+'%'}};
+audio.onended=()=>{if(tracks.length)loadTrack((current+1)%tracks.length,true)};
+$('#progress').onclick=e=>{if(audio.duration){let r=e.currentTarget.getBoundingClientRect();audio.currentTime=(e.clientX-r.left)/r.width*audio.duration}};
+function fmt(s){if(!isFinite(s))return '0:00';return Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0')}
+
+// Native Android media bridge: uses Media3 service so playback can continue with screen off.
+let nativeTracks = [];
+window.onNativeAudioPicked = function(items) {
+  nativeTracks = items || [];
+  tracks = nativeTracks.map(x => ({name:x.name.replace(/\.[^.]+$/,''), artist:'Local audio', url:x.uri, native:true}));
+  renderTracks();
+  if (tracks.length) loadTrack(0, true);
+};
+const nativeChoose = document.getElementById('chooseNativeAudio');
+if (nativeChoose) nativeChoose.onclick = () => {
+  if (window.NativePlayer) NativePlayer.chooseAudio();
+  else document.getElementById('audioFiles').click();
+};
+const originalLoadTrack = loadTrack;
+loadTrack = function(i, autoplay=false) {
+  if (i < 0 || i >= tracks.length) return;
+  current = i;
+  const t = tracks[i];
+  $('#songTitle').textContent = t.name;
+  $('#artist').textContent = t.artist;
+  if (t.native && window.NativePlayer) {
+    if (autoplay) NativePlayer.play(t.url, t.name, t.artist);
+  } else {
+    audio.src = t.url;
+    if (autoplay) playAudio();
+  }
+};
+const originalPlayClick = $('#play').onclick;
+$('#play').onclick = () => {
+  if (current >= 0 && tracks[current]?.native && window.NativePlayer) {
+    playing = !playing;
+    if (playing) NativePlayer.resume(); else NativePlayer.pause();
+    $('#play').innerHTML = playing ? '<svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg>' : '<svg viewBox="0 0 24 24"><path d="m7 4 13 8-13 8z" fill="currentColor" stroke="none"/></svg>';
+    $('#playerCard').classList.toggle('paused', !playing);
+  } else originalPlayClick();
+};
+$('#next').onclick = () => { if (tracks.length) loadTrack((current+1)%tracks.length,true); else toast('Dodaj glazbu'); };
+$('#prev').onclick = () => { if (tracks.length) loadTrack((current-1+tracks.length)%tracks.length,true); else toast('Dodaj glazbu'); };
+
+// Live station catalogue from the public Radio Browser API (no fabricated stream URLs).
+async function loadRadioStations() {
+  const country = $('#radioCountry').value;
+  const search = $('#radioSearch').value.trim();
+  const list = $('#radioList');
+  list.innerHTML = '<div class="empty sub">Učitavam radio-postaje…</div>';
+  try {
+    let endpoint = 'https://de1.api.radio-browser.info/json/stations/search?limit=80&hidebroken=true&order=clickcount&reverse=true';
+    if (country !== 'ALL') endpoint += '&countrycode=' + encodeURIComponent(country);
+    if (search) endpoint += '&name=' + encodeURIComponent(search);
+    const response = await fetch(endpoint);
+    if (!response.ok) throw new Error('Radio katalog trenutno nije dostupan');
+    const stations = await response.json();
+    list.innerHTML = '';
+    stations.forEach(st => {
+      if (!st.url_resolved) return;
+      const row = document.createElement('div');
+      row.className = 'track';
+      const art = document.createElement('div'); art.className = 'track-art';
+      if (st.favicon) { const im = document.createElement('img'); im.src=st.favicon; im.alt=''; im.style.cssText='width:100%;height:100%;object-fit:contain;border-radius:12px'; im.onerror=()=>im.remove(); art.appendChild(im); }
+      const info = document.createElement('div');
+      const title = document.createElement('strong'); title.textContent = st.name || 'Radio station';
+      const small = document.createElement('small'); small.textContent = [st.country, st.tags].filter(Boolean).join(' · ');
+      info.append(title, small);
+      const play = document.createElement('span'); play.className='play-small'; play.textContent='▶';
+      row.append(art, info, play);
+      row.onclick = () => {
+        current = -1; playing = true;
+        $('#songTitle').textContent = st.name || 'Radio';
+        $('#artist').textContent = st.country || 'Internet radio';
+        $('#play').innerHTML = '<svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg>';
+        $('#playerCard').classList.remove('paused');
+        if (window.NativePlayer) NativePlayer.play(st.url_resolved, st.name || 'Radio', st.country || 'Internet radio');
+        else { audio.src=st.url_resolved; audio.play().catch(()=>toast('Stream se ne može pokrenuti')); }
+        setPage('home');
+      };
+      list.appendChild(row);
+    });
+    if (!list.children.length) list.innerHTML='<div class="empty sub">Nema pronađenih postaja. Pokušaj drugu državu ili pretragu.</div>';
+  } catch (e) {
+    list.innerHTML = '<div class="empty sub">Radio katalog nije dostupan. Provjeri internetsku vezu i pokušaj ponovno.</div>';
+  }
+}
+$('#loadRadio').onclick = loadRadioStations;
+$('#radioSearch').addEventListener('keydown', e => { if (e.key === 'Enter') loadRadioStations(); });
+
+</script>
+</body></html>
